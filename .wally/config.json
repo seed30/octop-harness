@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "build": {
+    "command": "make build",
+    "guide": "",
+    "verify": "",
+    "rollback": "",
+    "readiness": "pending",
+    "gaps": [
+      "No real verify entry: the candidate files define no post-build/deploy verification command (release.yml runs make test before make build and only uploads the dist artifact).",
+      "No real rollback entry: no command rolls back a PyPI publication; make clean only removes local build artifacts and caches.",
+      "Deployment is CI-only: release.yml publishes on tag v*/workflow_dispatch to the pypi environment using secrets.PYPI_API_TOKEN; no SOP-level deploy verify or rollback path exists."
+    ]
+  },
+  "it": {
+    "command": "make test",
+    "guide": "",
+    "success_criteria": "CI quality job passes on ubuntu-latest with Python 3.12 (make lint, make typecheck, make test); the local ship bar is make all green (format, lint, typecheck, test).",
+    "readiness": "ready",
+    "gaps": []
+  }
+}
