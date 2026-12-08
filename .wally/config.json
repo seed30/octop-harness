@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "build": {
+    "command": "make build",
+    "guide": "",
+    "verify": "make all",
+    "rollback": "make clean",
+    "readiness": "ready"
+  },
+  "it": {
+    "command": "make test",
+    "guide": "",
+    "success_criteria": "make test passes (pytest with coverage); CI quality job (make lint, make typecheck, make test) is green on Python 3.12",
+    "readiness": "ready"
+  }
+}
