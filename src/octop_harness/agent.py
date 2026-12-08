@@ -1574,14 +1574,32 @@ class HarnessAgent:
         ``CheckpointTsMiddleware`` stamps ``checkpoint_ts`` on newly appended
         messages so history loads do not need a full checkpoint scan.
         """
+        chain = [
+            *self._build_base_middleware(),
+            *self._build_optional_middleware(),
+            *self._build_context_middleware(),
+            *self._build_decision_and_tail_middleware(),
+        ]
+
+        bootstrap = self._build_bootstrap_middleware()
+        if bootstrap is not None:
+            chain.insert(0, bootstrap)
+
+        return chain
+
+    def _build_base_middleware(self) -> list[Any]:
         cfg = self._config
-        chain: list[Any] = [
+        return [
             ModelRouterMiddleware(cfg, self._model_factory, get_protocol=self._get_protocol),
             ModelSettingsMiddleware(),
             SessionHeaderMiddleware(),
             SkillFilterMiddleware(config=cfg),
             McpToolErrorMiddleware(),
         ]
+
+    def _build_optional_middleware(self) -> list[Any]:
+        cfg = self._config
+        chain: list[Any] = []
 
         if cfg.tool_guard_enabled:
             from octop_harness.middleware.tool_guard import ToolGuardMiddleware
@@ -1654,7 +1672,11 @@ class HarnessAgent:
                 )
             )
 
-        chain.append(CheckpointTsMiddleware())
+        return chain
+
+    def _build_context_middleware(self) -> list[Any]:
+        cfg = self._config
+        chain: list[Any] = [CheckpointTsMiddleware()]
 
         memory_mw = self._memory_runtime.build_middleware()
         if memory_mw is not None:
@@ -1683,6 +1705,11 @@ class HarnessAgent:
 
         chain.append(ConversationModeMiddleware())
         chain.append(ToolsFilterMiddleware(config=cfg))
+        return chain
+
+    def _build_decision_and_tail_middleware(self) -> list[Any]:
+        cfg = self._config
+        chain: list[Any] = []
 
         from octop_harness.decision import decision_active
 
@@ -1719,11 +1746,6 @@ class HarnessAgent:
             max_tokens=self._default_max_input_tokens(),
         )
         chain.append(self._context_usage_mw)
-
-        bootstrap = self._build_bootstrap_middleware()
-        if bootstrap is not None:
-            chain.insert(0, bootstrap)
-
         return chain
 
     def _build_tool_search_middleware(self) -> Any | None:

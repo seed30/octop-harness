@@ -1,0 +1,45 @@
+{
+  "suite": "middleware_chain_order",
+  "source": "02-plan.md § IT design (IT-01 ~ IT-04)",
+  "runner": "pytest",
+  "command": "uv run python -m pytest -q .wally/plans/2026-12-08_simplify-longest-functions/cases/test_middleware_chain_order.py",
+  "cases": [
+    {
+      "id": "IT-01",
+      "node": "test_it_01_default_chain_order",
+      "description": "默认配置：基础链 5 项相对顺序、尾链顺序与 self._context_usage_mw 末位副作用",
+      "assertions": [
+        "ModelRouterMiddleware < ModelSettingsMiddleware < SessionHeaderMiddleware < SkillFilterMiddleware < McpToolErrorMiddleware",
+        "RefusalPassthroughMiddleware < ContextUsageMiddleware 且 ContextUsageMiddleware 为末项",
+        "自定义 cfg.middleware 位于 CheckpointTsMiddleware 之后、ToolSearchMiddleware 之前"
+      ]
+    },
+    {
+      "id": "IT-02",
+      "node": "test_it_02_optional_chain_full_order",
+      "description": "全可选链开启：tool_guard / filesystem_guard / mcp_tools / retry / pii / media_offload / tool search / task_tool_last 的组间顺序",
+      "assertions": [
+        "ToolGuardMiddleware < FilesystemGuardMiddleware < MCPToolMiddleware < ModelRetryMiddleware < PIIMiddleware < MediaOffloadMiddleware",
+        "MediaOffloadMiddleware < CheckpointTsMiddleware < ConversationModeMiddleware < ToolsFilterMiddleware < ToolSearchMiddleware < TaskToolLastMiddleware < RefusalPassthroughMiddleware < ContextUsageMiddleware"
+      ]
+    },
+    {
+      "id": "IT-03",
+      "node": "test_it_03_bootstrap_front_loaded",
+      "description": "bootstrap front-loaded：insert(0) 生效且其余链顺序不被破坏",
+      "assertions": [
+        "names[2] == 'BootstrapMiddleware'（TodoListMiddleware 与 DeepAgentsMemoryMiddleware 在 _build_middleware 外部前插，故 bootstrap 为 _build_middleware 返回链首位、最终链 index 2）",
+        "去掉 index 2 后的序列与默认配置序列一致"
+      ]
+    },
+    {
+      "id": "IT-04",
+      "node": "test_it_04_task_tool_last_disabled_branch",
+      "description": "补测 task_tool_last=False 分支（03 Implement 增量覆盖报告的 1738->1741 未覆盖分支）",
+      "assertions": [
+        "序列中不含 TaskToolLastMiddleware",
+        "其余组间顺序与 IT-02 一致"
+      ]
+    }
+  ]
+}
